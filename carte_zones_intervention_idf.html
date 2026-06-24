@@ -1,0 +1,71 @@
+
+<div style="position:relative;width:100%;height:750px;">
+<div id="map" style="width:100%;height:100%;border-radius:var(--border-radius-lg);overflow:hidden;"></div>
+
+<div id="legend" style="position:absolute;bottom:20px;left:12px;z-index:1000;background:rgba(255,255,255,0.96);border:0.5px solid #ddd;border-radius:10px;padding:12px 14px;font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;color:#222;min-width:185px;">
+  <div style="font-weight:700;font-size:11px;margin-bottom:8px;color:#444;text-transform:uppercase;letter-spacing:0.05em;">Volontaires disponibles</div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="width:11px;height:11px;border-radius:50%;background:#4CAF50;display:inline-block;flex-shrink:0;"></span>1 – 8</div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="width:11px;height:11px;border-radius:50%;background:#FFC107;display:inline-block;flex-shrink:0;"></span>9 – 15</div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="width:11px;height:11px;border-radius:50%;background:#FF7043;display:inline-block;flex-shrink:0;"></span>16 – 22</div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><span style="width:11px;height:11px;border-radius:50%;background:#E53935;display:inline-block;flex-shrink:0;"></span>23+</div>
+  <div style="border-top:0.5px solid #eee;padding-top:8px;">
+    <div style="font-weight:700;font-size:10px;color:#888;text-transform:uppercase;letter-spacing:0.05em;">Chiffre = nb volontaires</div>
+  </div>
+</div>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map = L.map('map', { zoomControl: true, attributionControl: false }).setView([48.82, 2.33], 10);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 18 }).addTo(map);
+
+const zones = [
+  { zone: "Paris (75)",        lat: 48.8566, lng: 2.3522, n: 28, lx:9, ly:-15 },
+  { zone: "Seine-St-Denis (93)", lat: 48.9356, lng: 2.4856, n: 8,  lx:9, ly:6  },
+  { zone: "Val-de-Marne (94)", lat: 48.7900, lng: 2.4550, n: 19, lx:9, ly:6  },
+  { zone: "Hauts-de-Seine (92)", lat: 48.8700, lng: 2.2000, n: 24, lx:9, ly:-15 },
+  { zone: "Seine-et-Marne Nord (77N)", lat: 48.9800, lng: 2.9000, n: 2, lx:9, ly:6 },
+  { zone: "Seine-et-Marne Sud (77S)",  lat: 48.5500, lng: 2.9500, n: 2, lx:9, ly:6 },
+  { zone: "Essonne Nord (91N)", lat: 48.6700, lng: 2.3500, n: 9,  lx:9, ly:6 },
+  { zone: "Essonne Sud (91S)",  lat: 48.4500, lng: 2.3000, n: 10, lx:9, ly:18 },
+  { zone: "Yvelines Nord (78N)", lat: 48.9100, lng: 1.8800, n: 11, lx:9, ly:-15 },
+  { zone: "Yvelines Sud (78S)",  lat: 48.7300, lng: 1.7500, n: 13, lx:9, ly:18 },
+  { zone: "Val-d'Oise Ouest (95O)", lat: 49.0800, lng: 2.0500, n: 8, lx:9, ly:-15 },
+  { zone: "Val-d'Oise Est (95E)",   lat: 49.0500, lng: 2.4000, n: 2, lx:9, ly:18 },
+];
+
+function getColor(n) {
+  if (n >= 23) return "#E53935";
+  if (n >= 16) return "#FF7043";
+  if (n >= 9)  return "#FFC107";
+  return "#4CAF50";
+}
+
+zones.forEach(d => {
+  const color = getColor(d.n);
+  const S = 30;
+
+  const icon = L.divIcon({
+    className: '',
+    html: `<div style="width:${S}px;height:${S}px;border-radius:50%;background:${color};border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;font-family:'Helvetica Neue',Arial,sans-serif;margin-left:-${S/2}px;margin-top:-${S/2}px;">${d.n}</div>`,
+    iconSize: [0,0], iconAnchor: [0,0]
+  });
+
+  const marker = L.marker([d.lat, d.lng], { icon }).addTo(map);
+  marker.bindTooltip(`<div style="font-family:'Helvetica Neue',Arial,sans-serif;"><b>${d.zone}</b><br>${d.n} volontaire${d.n>1?'s':''} disponible${d.n>1?'s':''}</div>`,
+    { direction:'top', offset:[0,-18], className:'tip-clean' });
+
+  L.marker([d.lat, d.lng], {
+    icon: L.divIcon({
+      className:'',
+      html:`<span style="position:absolute;left:${d.lx}px;top:${d.ly}px;font-size:11.5px;font-family:'Helvetica Neue',Arial,sans-serif;font-weight:600;color:#111;text-shadow:1px 1px 2px #fff,-1px 1px 2px #fff,1px -1px 2px #fff,-1px -1px 2px #fff,0 0 5px #fff;white-space:nowrap;pointer-events:none;">${d.zone}</span>`,
+      iconSize:[0,0], iconAnchor:[0,0]
+    }), interactive:false
+  }).addTo(map);
+});
+</script>
+<style>
+.tip-clean{background:#fff!important;border:0.5px solid #ddd!important;border-radius:8px!important;padding:8px 12px!important;box-shadow:0 2px 8px rgba(0,0,0,0.08)!important;color:#222!important;}
+.tip-clean::before{display:none;}
+</style>
